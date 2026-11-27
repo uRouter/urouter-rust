@@ -1,0 +1,394 @@
+{
+  "version": 1,
+  "scenarios": {
+    "catalog": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/v1/models?max_tokens=64"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "public, max-age=30, stale-while-revalidate=60"
+          },
+          "json": {
+            "object": "list",
+            "data": [
+              {
+                "id": "example-text",
+                "object": "model",
+                "created": 1767225600,
+                "owned_by": "Example",
+                "urouter": {
+                  "id": "example-text",
+                  "name": "Example Text",
+                  "creator": "Example",
+                  "created": 1767225600,
+                  "availability": "available",
+                  "last_known_availability": "available",
+                  "input_modalities": [
+                    "text"
+                  ],
+                  "output_modalities": [
+                    "text"
+                  ],
+                  "context_length": 8192,
+                  "max_output_tokens": 1024,
+                  "supported_features": [
+                    "streaming",
+                    "tools"
+                  ],
+                  "supported_parameters": [
+                    "tools"
+                  ],
+                  "text_available": true,
+                  "text_image_available": false,
+                  "rates": {
+                    "input_token": {
+                      "usd": "0.000000123456789012",
+                      "unit": "token"
+                    },
+                    "output_token": {
+                      "usd": "0.000002",
+                      "unit": "token"
+                    }
+                  },
+                  "required_credit": {
+                    "usd": "0.00114",
+                    "output_tokens": 64
+                  }
+                }
+              },
+              {
+                "id": "example-video",
+                "object": "model",
+                "created": 1767225600,
+                "owned_by": "Example",
+                "urouter": {
+                  "id": "example-video",
+                  "name": "Example Video",
+                  "creator": "Example",
+                  "created": 1767225600,
+                  "availability": "available",
+                  "last_known_availability": "available",
+                  "input_modalities": [
+                    "text"
+                  ],
+                  "output_modalities": [
+                    "video"
+                  ],
+                  "text_available": false,
+                  "options": {
+                    "durations_seconds": [
+                      5,
+                      10
+                    ]
+                  },
+                  "rates": {
+                    "media": {
+                      "usd": "0.01",
+                      "unit": "second"
+                    }
+                  }
+                }
+              }
+            ],
+            "catalog": {
+              "version": "00000000-0000-4000-8000-000000000000",
+              "as_of": "2026-01-01T00:00:00.000Z",
+              "reference_as_of": null,
+              "stale": false
+            }
+          }
+        }
+      }
+    ],
+    "responses_tool": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/v1/responses",
+          "headers": {
+            "Idempotency-Key": "example-price-lookup"
+          },
+          "json": {
+            "model": "example-text",
+            "input": "What is the price of café?",
+            "max_output_tokens": 64,
+            "store": true,
+            "stream": true,
+            "tools": [
+              {
+                "type": "function",
+                "name": "look_up_price",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "item": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "item"
+                  ],
+                  "additionalProperties": false
+                },
+                "strict": true
+              }
+            ]
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "content-type": "text/event-stream",
+            "x-request-id": "req_00000000000040008000000000000001"
+          },
+          "sse": "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"resp_00000000000040008000000000000001\",\"object\":\"response\",\"created_at\":1767225601,\"completed_at\":null,\"status\":\"in_progress\",\"error\":null,\"incomplete_details\":null,\"model\":\"example-text\",\"output\":[],\"previous_response_id\":null,\"instructions\":null,\"parallel_tool_calls\":true,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"name\":\"look_up_price\",\"parameters\":{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\"}},\"required\":[\"item\"],\"additionalProperties\":false},\"strict\":true}],\"text\":{\"format\":{\"type\":\"text\"}},\"truncation\":\"disabled\",\"top_logprobs\":0,\"reasoning\":null,\"max_output_tokens\":64,\"max_tool_calls\":null,\"store\":true,\"background\":false,\"metadata\":{},\"safety_identifier\":null,\"prompt_cache_key\":null,\"usage\":null}}\n\nevent: response.in_progress\ndata: {\"type\":\"response.in_progress\",\"sequence_number\":1,\"response\":{\"id\":\"resp_00000000000040008000000000000001\",\"object\":\"response\",\"created_at\":1767225601,\"completed_at\":null,\"status\":\"in_progress\",\"error\":null,\"incomplete_details\":null,\"model\":\"example-text\",\"output\":[],\"previous_response_id\":null,\"instructions\":null,\"parallel_tool_calls\":true,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"name\":\"look_up_price\",\"parameters\":{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\"}},\"required\":[\"item\"],\"additionalProperties\":false},\"strict\":true}],\"text\":{\"format\":{\"type\":\"text\"}},\"truncation\":\"disabled\",\"top_logprobs\":0,\"reasoning\":null,\"max_output_tokens\":64,\"max_tool_calls\":null,\"store\":true,\"background\":false,\"metadata\":{},\"safety_identifier\":null,\"prompt_cache_key\":null,\"usage\":null}}\n\nevent: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":2,\"output_index\":0,\"item\":{\"id\":\"fc_00000000000040008000000000000001_0\",\"call_id\":\"call_price\",\"name\":\"look_up_price\",\"status\":\"in_progress\",\"type\":\"function_call\",\"arguments\":\"\"}}\n\nevent: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"sequence_number\":3,\"item_id\":\"fc_00000000000040008000000000000001_0\",\"output_index\":0,\"delta\":\"{\\\"item\\\":\\\"\"}\n\nevent: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"sequence_number\":4,\"item_id\":\"fc_00000000000040008000000000000001_0\",\"output_index\":0,\"delta\":\"café\\\"}\"}\n\nevent: response.function_call_arguments.done\ndata: {\"type\":\"response.function_call_arguments.done\",\"sequence_number\":5,\"item_id\":\"fc_00000000000040008000000000000001_0\",\"output_index\":0,\"arguments\":\"{\\\"item\\\":\\\"café\\\"}\",\"name\":\"look_up_price\"}\n\nevent: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"sequence_number\":6,\"output_index\":0,\"item\":{\"id\":\"fc_00000000000040008000000000000001_0\",\"call_id\":\"call_price\",\"name\":\"look_up_price\",\"status\":\"completed\",\"type\":\"function_call\",\"arguments\":\"{\\\"item\\\":\\\"café\\\"}\"}}\n\nevent: response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":7,\"response\":{\"id\":\"resp_00000000000040008000000000000001\",\"object\":\"response\",\"created_at\":1767225601,\"completed_at\":1767225602,\"status\":\"completed\",\"error\":null,\"incomplete_details\":null,\"model\":\"example-text\",\"output\":[{\"id\":\"fc_00000000000040008000000000000001_0\",\"call_id\":\"call_price\",\"name\":\"look_up_price\",\"status\":\"completed\",\"type\":\"function_call\",\"arguments\":\"{\\\"item\\\":\\\"café\\\"}\"}],\"previous_response_id\":null,\"instructions\":null,\"parallel_tool_calls\":true,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"name\":\"look_up_price\",\"parameters\":{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\"}},\"required\":[\"item\"],\"additionalProperties\":false},\"strict\":true}],\"text\":{\"format\":{\"type\":\"text\"}},\"truncation\":\"disabled\",\"top_logprobs\":0,\"reasoning\":null,\"max_output_tokens\":64,\"max_tool_calls\":null,\"store\":true,\"background\":false,\"metadata\":{},\"safety_identifier\":null,\"prompt_cache_key\":null,\"usage\":{\"input_tokens\":32,\"output_tokens\":8,\"total_tokens\":40}}}\n\n"
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/v1/responses",
+          "headers": {
+            "Idempotency-Key": "example-price-answer"
+          },
+          "json": {
+            "model": "example-text",
+            "previous_response_id": "resp_00000000000040008000000000000001",
+            "input": [
+              {
+                "type": "function_call_output",
+                "call_id": "call_price",
+                "output": "{\"currency\":\"USD\",\"price\":\"2.40\"}"
+              }
+            ],
+            "max_output_tokens": 64
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "content-type": "application/json",
+            "x-request-id": "req_00000000000040008000000000000002"
+          },
+          "json": {
+            "id": "resp_00000000000040008000000000000002",
+            "object": "response",
+            "created_at": 1767225602,
+            "completed_at": 1767225603,
+            "status": "completed",
+            "error": null,
+            "incomplete_details": null,
+            "model": "example-text",
+            "output": [
+              {
+                "type": "message",
+                "id": "msg_00000000000040008000000000000002",
+                "status": "completed",
+                "role": "assistant",
+                "phase": "final_answer",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "The café costs $2.40.",
+                    "annotations": [],
+                    "logprobs": []
+                  }
+                ]
+              }
+            ],
+            "previous_response_id": "resp_00000000000040008000000000000001",
+            "instructions": null,
+            "parallel_tool_calls": true,
+            "tool_choice": "auto",
+            "tools": [],
+            "text": {
+              "format": {
+                "type": "text"
+              }
+            },
+            "truncation": "disabled",
+            "top_logprobs": 0,
+            "reasoning": null,
+            "max_output_tokens": 64,
+            "max_tool_calls": null,
+            "store": false,
+            "background": false,
+            "metadata": {},
+            "safety_identifier": null,
+            "prompt_cache_key": null,
+            "usage": {
+              "input_tokens": 46,
+              "output_tokens": 8,
+              "total_tokens": 54
+            }
+          }
+        }
+      }
+    ],
+    "media": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/v1/video/generations",
+          "headers": {
+            "Idempotency-Key": "example-kite-video"
+          },
+          "json": {
+            "model": "example-video",
+            "prompt": "A red kite drifts over the sea.",
+            "duration_seconds": 5
+          }
+        },
+        "response": {
+          "status": 202,
+          "headers": {
+            "content-type": "application/json"
+          },
+          "json": {
+            "id": "job_00000000000040008000000000000003",
+            "object": "media.job",
+            "kind": "video",
+            "model": "example-video",
+            "status": "running",
+            "cancel_requested": false,
+            "financial_state": "held",
+            "reserved_usd": "0.05",
+            "settled_usd": null,
+            "result_state": "unavailable",
+            "result_expires_at": null,
+            "results": []
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/v1/video/generations/job_00000000000040008000000000000003"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "content-type": "application/json"
+          },
+          "json": {
+            "id": "job_00000000000040008000000000000003",
+            "object": "media.job",
+            "kind": "video",
+            "model": "example-video",
+            "status": "succeeded",
+            "cancel_requested": false,
+            "financial_state": "held",
+            "reserved_usd": "0.05",
+            "settled_usd": null,
+            "result_state": "awaiting_settlement",
+            "result_expires_at": "2026-01-02T00:00:08.000Z",
+            "results": []
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/v1/video/generations/job_00000000000040008000000000000003"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "content-type": "application/json"
+          },
+          "json": {
+            "id": "job_00000000000040008000000000000003",
+            "object": "media.job",
+            "kind": "video",
+            "model": "example-video",
+            "status": "succeeded",
+            "cancel_requested": false,
+            "financial_state": "settled",
+            "reserved_usd": "0",
+            "settled_usd": "0.0375",
+            "result_state": "ready",
+            "result_expires_at": "2026-01-02T00:00:08.000Z",
+            "results": [
+              {
+                "artifact_index": 0,
+                "content_type": "video/mp4",
+                "bytes": 65536,
+                "duration_seconds": 5,
+                "width": 640,
+                "height": 360,
+                "download_path": "/v1/video/generations/job_00000000000040008000000000000003/artifacts/0"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "billing_recovery": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/v1/chat/completions",
+          "headers": {
+            "Idempotency-Key": "example-greeting"
+          },
+          "json": {
+            "model": "example-text",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello."
+              }
+            ],
+            "max_tokens": 64
+          }
+        },
+        "response": {
+          "status": 409,
+          "headers": {
+            "content-type": "application/json",
+            "x-request-id": "req_00000000000040008000000000000004",
+            "cache-control": "no-store",
+            "x-should-retry": "false"
+          },
+          "json": {
+            "error": {
+              "type": "invalid_request_error",
+              "code": "outcome_unknown",
+              "param": null,
+              "message": "This request has already been accepted or its outcome is being reconciled. Do not resubmit it as a new request. Contact contact@u.software with request ID req_00000000000040008000000000000004.",
+              "request_id": "req_00000000000040008000000000000004"
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/v1/requests/req_00000000000040008000000000000004"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "json": {
+            "id": "req_00000000000040008000000000000004",
+            "state": "outcome_unknown",
+            "failure_code": "outcome_unknown",
+            "model": "example-text",
+            "created_at": "2026-01-01T00:00:00.000Z",
+            "financial_state": "held",
+            "reserved_usd": "0.00114",
+            "settled_usd": null
+          }
+        }
+      }
+    ]
+  }
+}

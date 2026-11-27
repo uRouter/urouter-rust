@@ -1,0 +1,50 @@
+name: SDK checks
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rust: ['1.86.0', stable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.rust }}
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+        if: matrix.rust == 'stable'
+      - run: cargo clippy --locked --all-targets -- -D warnings
+        if: matrix.rust == 'stable'
+      - run: cargo test --locked
+      - run: cargo package --locked
+
+  live:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: live-sdk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup default stable
+      - name: Verify live inference, recovery, quotes, enrollment, and media
+        env:
+          UROUTER_API_KEY: ${{ secrets.UROUTER_API_KEY }}
+          UROUTER_CUSTOMER_KEY: ${{ secrets.UROUTER_CUSTOMER_KEY }}
+          UROUTER_RESELLER_KEY: ${{ secrets.UROUTER_RESELLER_KEY }}
+          UROUTER_TEST_MUSIC_JOB_ID: ${{ secrets.UROUTER_TEST_MUSIC_JOB_ID }}
+          UROUTER_TEST_MODEL: ${{ vars.UROUTER_TEST_MODEL }}
+          UROUTER_LIVE_RUN_ID: gh-${{ github.run_id }}
+        run: cargo test --locked --test live --test live_resources -- --ignored --nocapture
