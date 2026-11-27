@@ -57,6 +57,27 @@ pub enum Error {
 }
 
 impl Error {
+    /// Original media job ID supplied with an HTTP error. Both the public
+    /// `X-uRouter-Job-ID` header and the managed customer's `X-Job-ID` work.
+    /// Recover a speech job using the same client and its configured origin.
+    ///
+    /// ```no_run
+    /// use urouter_sdk::{Client, Error, MediaJob, MediaKind, Result};
+    ///
+    /// async fn recover_speech(client: &Client, error: &Error) -> Result<Option<MediaJob>> {
+    ///     match error.job_id() {
+    ///         Some(id) => client.media().job(MediaKind::Speech, id).await.map(Some),
+    ///         None => Ok(None),
+    ///     }
+    /// }
+    /// ```
+    pub fn job_id(&self) -> Option<&str> {
+        match self {
+            Self::Api { headers, .. } => headers.job_id.as_deref(),
+            _ => None,
+        }
+    }
+
     pub fn request_id(&self) -> Option<&str> {
         match self {
             Self::Api { request_id, .. }

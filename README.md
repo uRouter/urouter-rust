@@ -55,6 +55,16 @@ An enrolled customer's `client.quote(QuoteKind::Text(TextProtocol::Responses), &
 
 The SDK sends each generation once and disables transport retries and redirects. On `outcome_unknown`, a timeout, or an interrupted stream, save the error's `request_id()` when available and inspect `client.request_status(id).await?`. Read `state`, `financial_state`, `reserved_usd`, and `settled_usd` independently. An unresolved charge can still hold credit. A missing request ID or unavailable status leaves the outcome unknown. A saved response ID (`resp_…`) retrieves output. A transport request ID (`req_…`) retrieves billing and execution. [Errors and recovery](https://urouter.net/assets/docs/errors.md)
 
+### Recover speech after an HTTP 409
+
+Speech can finish and settle after the initial request returns `outcome_unknown`. Save both `error.request_id()` and `error.job_id()` when available. Read the job using the same client and `client.media().job(MediaKind::Speech, job_id).await?`. This builds the authorized GET path from the job ID and the configured origin. When `result_state` is `ready`, download a returned artifact index. The example below reads an existing job and writes the indicated artifact to a new file.
+
+```sh
+cargo run --locked --example media -- speech "$SPEECH_JOB_ID" "$ARTIFACT_INDEX" recovered-audio.mp3
+```
+
+Choose the extension for the artifact's content type. If only the request ID is available, use `request_status` to inspect billing and execution. [Speech recovery](https://urouter.net/assets/docs/speech.md)
+
 ## Other resources
 
 | Client method | What it provides |

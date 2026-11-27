@@ -378,3 +378,50 @@ async fn chat_stream_distinguishes_usage_trailer_error_and_disconnect() {
     ));
     server.done();
 }
+
+#[tokio::test]
+async fn recover_charged_speech_from_json_error_headers() {
+    let job = "job_00000000000040008000000000000007";
+    let request_id = "req_00000000000040008000000000000007";
+    let location = "https://elsewhere.invalid/audio";
+    let payload =
+        json!({"model":"example-speech","voice":"demo","input":"Hello","response_format":"mp3"});
+    for id_header in ["X-uRouter-Job-ID", "X-Job-ID"] {
+        let server = Server::start(vec![
+            json!({
+                "request":{"method":"POST","path":"/v1/audio/speech","headers":{"Idempotency-Key":"original-speech"},"json":payload},
+                "response":{"status":409,"headers":{"content-type":"application/json",
+                    "x-request-id":request_id, (id_header):job,"Location":location},
+                    "json":{"error":{"code":"outcome_unknown","message":"Inspect the original operation."}}}
+            }),
+            json!({
+                "request":{"method":"GET","path":format!("/v1/audio/speech/jobs/{job}")},
+                "response":{"status":200,"headers":{"content-type":"application/json"},
+                    "json":{"id":job,"kind":"speech","model":"example-speech","status":"succeeded",
+                        "financial_state":"settled","settled_usd":"0.00125","reserved_usd":"0",
+                        "cancel_requested":false,"result_state":"ready","results":[{"artifact_index":0,
+                            "content_type":"audio/mpeg","download_path":format!("/v1/audio/speech/jobs/{job}/artifacts/0")}]}}
+            }),
+        ]).await;
+        let media = server.client.media();
+        let err = media
+            .speech(&payload, &key("original-speech"))
+            .await
+            .unwrap_err();
+        assert_eq!(err.request_id(), Some(request_id));
+        assert!(matches!(&err, Error::Api { status:409, code, headers, .. }
+            if code == "outcome_unknown" && headers.location.as_deref() == Some(location)));
+        let recovered = media
+            .job(
+                MediaKind::Speech,
+                err.job_id().expect("missing recovery ID"),
+            )
+            .await
+            .unwrap();
+        assert_eq!(recovered.id, job);
+        assert_eq!(recovered.settled_usd.as_deref(), Some("0.00125"));
+        assert_eq!(recovered.result_state, "ready");
+        assert_eq!(recovered.results[0].content_type, "audio/mpeg");
+        server.done();
+    }
+}
