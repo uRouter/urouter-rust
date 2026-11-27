@@ -3,7 +3,7 @@
 use std::{
     env,
     error::Error as StdError,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use serde_json::json;
@@ -15,17 +15,22 @@ use urouter_sdk::{
 type TestResult = std::result::Result<(), Box<dyn StdError>>;
 
 async fn check_settlement(client: &Client, id: &str) -> TestResult {
-    for attempt in 0..8 {
+    // The stream can finish before the billing worker posts the receipt.
+    let deadline = Instant::now() + Duration::from_secs(180);
+    loop {
         let status = client.request_status(id).await?;
-        if let ("succeeded", Some(amount)) = (status.state.as_str(), status.settled_usd) {
+        if status.state == "succeeded" && status.financial_state == "settled" {
+            let amount = status
+                .settled_usd
+                .ok_or("Settled request omitted its amount")?;
             eprintln!("request {id}: {amount} USD settled");
             return Ok(());
         }
-        if attempt != 7 {
-            tokio::time::sleep(Duration::from_secs(2)).await;
+        if Instant::now() >= deadline || matches!(status.state.as_str(), "rejected" | "failed") {
+            return Err(format!("Request {id} ended verification with execution {} and billing {}; inspect the original request", status.state, status.financial_state).into());
         }
+        tokio::time::sleep(Duration::from_secs(3)).await;
     }
-    Err(format!("Request {id} has not settled; inspect it before any new run").into())
 }
 
 #[tokio::test]
